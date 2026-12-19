@@ -1,0 +1,11 @@
+{
+  "name": "gridshift-frontend",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "GridShift UI: dependency-free ES modules served by FastAPI.",
+  "scripts": {
+    "check": "node --check js/lib.js && node --check js/gantt.js && node --check js/api.js && node --check js/app.js",
+    "test": "node tests/lib.test.js && node tests/app.test.js"
+  }
+}

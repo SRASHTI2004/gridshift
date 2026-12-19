@@ -1,0 +1,27 @@
+.venv
+.git
+.kiro
+**/__pycache__
+.pytest_cache
+node_modules
+screenshots
+.browser-profile
+*.log
+*.out
+.env
+
+.venv-local/
+.ruff_cache/
+.mypy_cache/
+.coverage
+htmlcov/
+.env.*
+.aws/
+*.pem
+*.key
+credentials.json
+screenshots/
+
+# Generated competition deliverables and isolated build tools
+.submission-build/
+submission/

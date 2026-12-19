@@ -1,0 +1,22 @@
+# Render blueprint (not deployed). Free-tier compatible web service.
+services:
+  - type: web
+    name: gridshift
+    runtime: python
+    plan: free
+    buildCommand: pip install -r requirements.txt
+    startCommand: uvicorn gridshift.api:app --app-dir backend --host 0.0.0.0 --port $PORT
+    healthCheckPath: /api/health
+    envVars:
+      - key: PYTHON_VERSION
+        value: 3.12.2
+      - key: GRIDSHIFT_MAX_TIME_LIMIT_S
+        value: "15"
+      - key: GRIDSHIFT_MAX_CONCURRENT_SOLVES
+        value: "1"
+      - key: GRIDSHIFT_MAX_COVERAGE
+        value: "250000"
+      - key: OPENBLAS_NUM_THREADS
+        value: "1"
+      - key: GRIDSHIFT_SOLVER
+        value: highs

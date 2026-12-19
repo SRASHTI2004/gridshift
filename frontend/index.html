@@ -1,0 +1,118 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>GridShift | Tariff-aware production scheduling (IND03)</title>
+  <meta name="description" content="GridShift schedules factory production around time-of-use electricity prices and proves the result with an independent validator.">
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/styles.css">
+</head>
+<body>
+  <a class="skip" href="#timeline">Skip to schedule</a>
+  <header class="top">
+    <div class="brand">
+      <img src="/favicon.svg" alt="" width="32" height="32">
+      <div><strong>GridShift</strong><span class="sub">Production energy planning</span></div>
+    </div>
+    <div class="tags">
+      <span class="tag ind">IND03</span>
+      <span class="tag" title="HACKDAY 2.0 by DECODEP, team NeuralNova">HACKDAY 2.0 &middot; NeuralNova</span>
+      <span class="tag sim" id="simTag" title="All factory, job and tariff data in the built-in datasets is fictional.">Simulated data</span>
+    </div>
+    <div class="controls">
+      <label class="sel"><span class="vh">Dataset</span>
+        <select id="fixtureSel" aria-label="Dataset"></select></label>
+      <button class="btn ghost" id="btnReset" title="Reload the selected dataset and re-run the optimization">Reset to demo data</button>
+      <button class="btn ghost" id="btnGuide">&#9654; Guided demo</button>
+      <details class="menu" id="exportMenu"><summary class="btn ghost">Export &#9662;</summary>
+        <div class="menu-pop" role="menu">
+          <button role="menuitem" id="exSchedule">Optimized schedule (CSV)</button>
+          <button role="menuitem" id="exResults">Full results (JSON)</button>
+          <button role="menuitem" id="exInputs">Input data (CSV files)</button>
+          <button role="menuitem" id="exReport">Executive report (print / PDF)</button>
+        </div></details>
+    </div>
+  </header>
+
+  <main>
+    <section class="decision" aria-labelledby="qTitle">
+      <div class="q">
+        <p class="eyebrow">Production energy plan</p>
+        <h1 id="qTitle">Loading plan&hellip;</h1>
+        <p class="qsub" id="qSub"></p>
+        <div class="cta">
+          <button class="btn primary" id="btnOptimize">Optimize schedule</button>
+          <span class="hint" id="optHint" role="status"></span>
+        </div>
+      </div>
+      <div class="kpis" id="kpis" aria-live="polite"></div>
+    </section>
+
+    <section class="policy panel" aria-labelledby="policyTitle">
+      <div><h2 id="policyTitle">Operating policy</h2><p class="muted">Applies to the baseline and optimized plan.</p></div>
+      <label class="field">Deadline buffer<select id="bufferSel">
+        <option value="0">0 min</option><option value="30">30 min</option><option value="60">60 min</option><option value="120">120 min</option>
+      </select></label>
+      <label class="field">Run window<select id="nightSel">
+        <option value="all">Any hour</option><option value="day">06:00&ndash;22:00</option>
+      </select></label>
+      <button class="btn" id="btnResilience">Compare cost and resilience</button>
+    </section>
+
+    <div id="guide" class="guide" hidden></div>
+
+    <section class="scen" aria-labelledby="scenTitle">
+      <div class="scen-head"><h2 id="scenTitle">Disruption simulator</h2><span class="muted">Test a disruption against the validated plan.</span></div>
+      <div class="seg" id="scenTabs" role="tablist" aria-label="Scenario"></div>
+      <div class="scen-params" id="scenParams"></div>
+    </section>
+
+    <div id="banner" aria-live="polite"></div>
+
+    <div class="workspace">
+      <section class="panel timeline-panel" id="timeline" aria-label="Schedule timelines" tabindex="-1">
+        <div class="panel-head"><h2>Production timeline</h2>
+          <div class="tools"><label class="sel small"><span class="vh">Time range</span><select id="rangeSel" aria-label="Time range">
+            <option value="all">Full horizon</option><option value="d1">Day 1</option><option value="d2">Day 2</option></select></label></div></div>
+        <div class="legend" id="legend"></div>
+        <div class="chart-wrap" id="chartWrap" tabindex="0" role="region" aria-label="Scrollable production timeline"></div>
+      </section>
+      <aside class="panel side" id="orderInspector" aria-label="Order inspector">
+        <div class="tabs" role="tablist" id="sideTabs">
+          <button role="tab" data-tab="job">Order</button><button role="tab" data-tab="changes">Changes</button>
+          <button role="tab" data-tab="valid">Validation</button></div>
+        <div class="tabbody" id="sideBody"></div>
+      </aside>
+    </div>
+
+    <section class="panel lower">
+      <div class="tabs" role="tablist" id="lowTabs">
+        <button role="tab" data-tab="orders">Orders &amp; machines</button><button role="tab" data-tab="tariff">Tariff</button>
+        <button role="tab" data-tab="flex">Cost &amp; resilience</button></div>
+      <div class="tabbody" id="lowBody"></div>
+    </section>
+
+    <footer class="foot">GridShift &middot; HACKDAY 2.0 &middot; IND03 &middot; Team NeuralNova &middot; Owner Srashti Choudhary. All built-in factory and tariff data is simulated.</footer>
+  </main>
+
+  <dialog id="csvDialog" aria-labelledby="csvTitle">
+    <form method="dialog" id="csvForm">
+      <h2 id="csvTitle">Import CSV data</h2>
+      <p class="muted">Times are integer minutes from day 1 00:00. Rates have at most 2 decimals. Machines, jobs and tariff files are required.</p>
+      <label>machines.csv <small>id,name,power_kw,available_from,available_until</small><input type="file" accept=".csv,text/csv" id="fMachines"></label>
+      <label>jobs.csv <small>id,name,duration_min,eligible_machines (;-separated),earliest_start,deadline</small><input type="file" accept=".csv,text/csv" id="fJobs"></label>
+      <label>tariff.csv <small>start_min,end_min,rate_inr_kwh,label (must tile 0-1440)</small><input type="file" accept=".csv,text/csv" id="fTariff"></label>
+      <label>downtimes.csv (optional) <small>machine_id,start,end,reason</small><input type="file" accept=".csv,text/csv" id="fDown"></label>
+      <div class="row2"><label>Horizon (min) <input type="number" id="fHorizon" value="2880" min="60" step="30"></label>
+        <label>Power cap kW (optional) <input type="number" id="fCap" min="1" step="0.5"></label></div>
+      <div id="csvErrors" class="errlist" role="alert"></div>
+      <div class="dlg-actions"><button class="btn ghost" value="cancel" type="button" id="csvCancel">Cancel</button>
+        <button class="btn primary" type="button" id="csvGo">Import &amp; optimize</button></div>
+    </form>
+  </dialog>
+
+  <div id="report" class="report"></div>
+  <script type="module" src="/js/app.js"></script>
+</body>
+</html>
